@@ -27,7 +27,7 @@ pip install frechet-coefficient[torch] # for PyTorch support
 ```
 
 Requirements:
-- Python 3.9-3.12
+- Python 3.10-3.13
 - TensorFlow >= 2.16.0 OR PyTorch >= 2.0.0 with Torchvision >= 0.15.0 # you can try older versions too
 - imageio >= 2.29.0
 - numpy >= 1.21.0
