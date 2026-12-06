@@ -152,7 +152,7 @@ def hellinger_distance(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, c
     det3 = np.linalg.det(sum_of_sigma / 2)
 
     term1 = (det1**0.25 * det2**0.25) / (det3**0.5 + 1e-7)
-    term2 = (mean1 - mean2) @ np.linalg.pinv(sum_of_sigma / 2) @ (mean1 - mean2) / 0.125
+    term2 = (mean1 - mean2) @ np.linalg.pinv(sum_of_sigma / 2) @ (mean1 - mean2) * 0.125
 
     return 1 - np.real(term1) * np.real(np.exp(-term2))
 
@@ -266,7 +266,7 @@ class ImageSimilarityMetrics(PretrainedModelWrapper):
         self, images_a: Union[List[np.ndarray], np.ndarray], images_b: Union[List[np.ndarray], np.ndarray], batch_size: int = 4
     ) -> float:
         """
-        Calculates the Frechet coefficient between two sets of images.
+        Calculates the Hellinger distance between two sets of images.
 
         ### Warning:
             The Hellinger distance is numerically unstable when the covariance matrices are singular or poorly estimated. In such cases, the function may return NaN.
