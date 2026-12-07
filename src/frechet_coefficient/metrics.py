@@ -60,7 +60,7 @@ def _mean_cov_quadratic_form(diff_of_mu: np.ndarray, cov1: np.ndarray, cov2: np.
 
 
 def frechet_distance(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, cov2: np.ndarray) -> float:
-    """
+    r"""
     Calculates the Frechet distance between two multivariate Gaussian distributions.
 
     ## Note:
