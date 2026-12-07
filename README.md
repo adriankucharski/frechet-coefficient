@@ -28,9 +28,11 @@ pip install frechet-coefficient[torch] # for PyTorch support
 
 Requirements:
 - Python 3.10-3.13
-- TensorFlow >= 2.16.0 OR PyTorch >= 2.0.0 with Torchvision >= 0.15.0 # you can try older versions too
+- TensorFlow >= 2.18.0 OR PyTorch >= 2.3.0 with Torchvision >= 0.18.0 (the first releases built for NumPy 2)
 - imageio >= 2.29.0
-- numpy >= 1.21.0
+- numpy >= 2.0.0
+
+Since 2.1.0 the package requires NumPy 2.x. The mean term of the Frechet Coefficient and the Hellinger Distance uses a pseudo-inverse with a relative cutoff of 1e-10, so the metrics stay finite (and the Frechet Coefficient stays within [0, 1]) when there are fewer samples than feature dimensions. Results for well-conditioned covariances (more samples than features) are unchanged.
 
 
 ## Usage

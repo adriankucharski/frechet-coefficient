@@ -39,6 +39,26 @@ def calculate_mean_cov(features: np.ndarray, dtype=np.float64) -> Tuple[np.ndarr
     return mean, cov
 
 
+# Relative cutoff for the pseudo-inverse of the mean covariance: eigenvalues below
+# PINV_RTOL * largest eigenvalue are treated as zero. With fewer samples than features
+# the covariance is rank-deficient and its null-space eigenvalues are round-off noise
+# (about 1e-15 relative); inverting them made the mean term overflow to 0 or inf.
+PINV_RTOL = 1e-10
+
+
+def _mean_cov_quadratic_form(diff_of_mu: np.ndarray, cov1: np.ndarray, cov2: np.ndarray) -> float:
+    """
+    Computes diff_of_mu^T pinv((cov1 + cov2) / 2) diff_of_mu in real float64.
+
+    The pseudo-inverse uses the relative cutoff PINV_RTOL on the symmetrised matrix, so the
+    result is finite and non-negative also when the covariance matrices are singular.
+    """
+    sigma = np.real(cov1 + cov2).astype(np.float64) / 2.0
+    sigma = (sigma + sigma.T) / 2.0
+    q = diff_of_mu @ np.linalg.pinv(sigma, rtol=PINV_RTOL, hermitian=True) @ diff_of_mu
+    return max(float(q), 0.0)
+
+
 def frechet_distance(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, cov2: np.ndarray) -> float:
     """
     Calculates the Frechet distance between two multivariate Gaussian distributions.
@@ -81,7 +101,13 @@ def frechet_distance(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, cov
 def frechet_coefficient(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, cov2: np.ndarray) -> float:
     """
     Calculates the Frechet coefficient between two multivariate Gaussian distributions.
-    To improve numerical stability pdeudo-inverse is used instead of the inverse of the covariance matrix.
+
+    ## Note:
+    The mean term uses the pseudo-inverse of (cov1 + cov2) / 2 with a relative cutoff of 1e-10
+    (eigenvalues below 1e-10 * the largest are treated as zero). The result therefore stays finite and
+    within [0, 1] also when the number of samples is smaller than the feature dimension. In that case
+    the covariances are rank-deficient and a mean shift outside the span of the sample covariances is
+    not seen by the mean term.
 
     Parameters:
         mean1 (np.ndarray): Mean vector of the first Gaussian distribution.
@@ -108,13 +134,13 @@ def frechet_coefficient(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, 
     k = mean1.size
     diff_of_mu = mean1 - mean2
     sum_of_sigma = cov1 + cov2
-    d = (diff_of_mu @ np.linalg.pinv(sum_of_sigma / 2.0) @ diff_of_mu) / (2 * k)
-    a = np.exp(-np.real(d))
+    d = _mean_cov_quadratic_form(diff_of_mu, cov1, cov2) / (2 * k)
+    a = np.exp(-d)
 
     eig = np.linalg.eigvals(cov1 @ cov2)
     c = 2.0 * np.sum(np.sqrt(eig)) / np.trace(sum_of_sigma)
 
-    return a * np.real(c)
+    return float(a * np.real(c))
 
 
 def hellinger_distance(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, cov2: np.ndarray) -> float:
@@ -123,6 +149,11 @@ def hellinger_distance(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, c
 
     ## Warning:
     The Hellinger distance is numerically unstable when the covariance matrices are singular or poorly estimated. In such cases, the function may return NaN.
+
+    ## Note:
+    The Mahalanobis term uses the pseudo-inverse of (cov1 + cov2) / 2 with a relative cutoff of 1e-10,
+    as in frechet_coefficient, so it stays finite when the number of samples is smaller than the feature
+    dimension; a mean shift outside the span of the sample covariances is then not seen by that term.
 
     Parameters:
         mean1 (np.ndarray): Mean vector of the first Gaussian distribution.
@@ -152,9 +183,9 @@ def hellinger_distance(mean1: np.ndarray, cov1: np.ndarray, mean2: np.ndarray, c
     det3 = np.linalg.det(sum_of_sigma / 2)
 
     term1 = (det1**0.25 * det2**0.25) / (det3**0.5 + 1e-7)
-    term2 = (mean1 - mean2) @ np.linalg.pinv(sum_of_sigma / 2) @ (mean1 - mean2) * 0.125
+    term2 = _mean_cov_quadratic_form(mean1 - mean2, cov1, cov2) * 0.125
 
-    return 1 - np.real(term1) * np.real(np.exp(-term2))
+    return float(1 - np.real(term1) * np.exp(-term2))
 
 
 class ImageSimilarityMetrics(PretrainedModelWrapper):

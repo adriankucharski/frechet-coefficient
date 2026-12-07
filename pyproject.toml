@@ -10,7 +10,7 @@ name = "frechet-coefficient"
 dynamic = ["version"]
 dependencies = [
     "imageio>=2.29.0",
-    "numpy>=1.21.0"
+    "numpy>=2.0.0"
 ]
 requires-python = ">=3.10,<3.14"
 authors = [
@@ -25,8 +25,8 @@ license = {file = "LICENSE"}
 keywords = ["frechet", "frechet-coefficient", "fid"]
 
 [project.optional-dependencies]
-tensorflow = ["tensorflow[and-cuda]>=2.16.0"]
-torch = ["torch>=2.0.0", "torchvision>=0.15", "tqdm", "transformers"]
+tensorflow = ["tensorflow[and-cuda]>=2.18.0"]
+torch = ["torch>=2.3.0", "torchvision>=0.18.0", "tqdm", "transformers"]
 
 [project.urls]
 Homepage = "https://github.com/adriankucharski/frechet-coefficient"
